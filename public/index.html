@@ -115,6 +115,7 @@ nav.tabbar{display:none}nav svg{display:none;width:22px;height:22px;fill:none;st
 {
 firebase.initializeApp(Object.assign({},window.FIREBASE_CONFIG,/\.web\.app$|\.firebaseapp\.com$/.test(location.host)?{authDomain:location.host}:{}));
 const auth=firebase.auth(),fdb=firebase.firestore();
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
 try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const wrap=d=>({id:d.id,exists:d.exists,data:()=>d.data()});
 const api={collection:c=>({onSnapshot:(f,e)=>fdb.collection(c).onSnapshot(s=>f({docs:s.docs.map(wrap)}),e)}),
@@ -127,8 +128,9 @@ document.getElementById('lgbtn').onclick=()=>{const p=new firebase.auth.GoogleAu
 auth.getRedirectResult().catch(e=>{document.getElementById('lgmsg').textContent='Não foi possível entrar: '+e.message});
 auth.onAuthStateChanged(async u=>{
  if(!u){L.hidden=false;return}
- try{await fdb.doc('config/acesso').get();L.hidden=true;ready()}
- catch(e){L.hidden=false;document.getElementById('lgmsg').textContent='Esta conta Google não tem acesso ao sistema.';auth.signOut()}
+ L.hidden=true;
+ try{await fdb.doc('config/acesso').get();ready()}
+ catch(e){if(e&&e.code==='permission-denied'){L.hidden=false;document.getElementById('lgmsg').textContent='Esta conta Google não tem acesso ao sistema.';auth.signOut()}else ready()}
 });
 }
 </script>
