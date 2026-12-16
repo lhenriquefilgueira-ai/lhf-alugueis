@@ -417,7 +417,11 @@ document.addEventListener('click',async e=>{
 $('#mes').addEventListener('change',render);
 
 // routing
-function route(){const v=(location.hash||'#painel').slice(1);const ok=['painel','contratos','financeiro','payback','cadastros'].includes(v)?v:'painel';
+let hojePend=false;
+function showHoje(){const t=today(),l=allCh().filter(c=>c.st!=='pago'&&c.due<=t).sort((a,b)=>a.due-b.due);
+  open('<h3>Cobranças de hoje</h3>'+(l.length?'<p class="s">Toque em WhatsApp para enviar cada mensagem com o Pix.</p><div class="list">'+l.map(c=>chItem(c)).join('')+'</div>':'<p>Nenhuma cobrança vence hoje.</p>'),()=>true);
+  const b=dlg.querySelector('button[type=submit]');if(b)b.textContent='Fechar';dlg.querySelector('[data-act=fechar]')?.remove()}
+function route(){let v=(location.hash||'#painel').slice(1);if(v==='hoje'){hojePend=true;history.replaceState(null,'','#painel');v='painel'}const ok=['painel','contratos','financeiro','payback','cadastros'].includes(v)?v:'painel';
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
 addEventListener('hashchange',route);route();render();
@@ -430,7 +434,7 @@ const tmo=setTimeout(()=>{if(!db){render()}},10000);
   if(!db){render();return}
   const sub=col=>db.collection(col).onSnapshot(s=>{const o={};s.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S[col]=o;render()},err=>{const m=$('#msg');m.className='note';m.hidden=false;m.textContent='Erro ao carregar dados: '+(err?.message||err)});
   ['equip','clientes','contratos','pagtos'].forEach(sub);
-  db.doc('config/precos').onSnapshot(s=>{S.cfg=s.exists?s.data():null;render()},()=>{});
+  db.doc('config/precos').onSnapshot(s=>{S.cfg=s.exists?s.data():null;render();if(hojePend){hojePend=false;setTimeout(showHoje,1500)}},()=>{});
   render();
 })();
 
